@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100の二択質問：回答一覧診断</title>
+    <style>
+        body { font-family: "Helvetica Neue", Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; }
+        .container { background: #fff; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h1 { font-size: 1.5rem; text-align: center; color: #ff4081; border-bottom: 2px solid #ff4081; padding-bottom: 10px; margin-bottom: 30px; }
+        .question-block { margin-bottom: 15px; padding: 10px; border-radius: 8px; transition: 0.2s; }
+        .question-block:nth-child(odd) { background-color: #fff9fb; }
+        .question-text { font-weight: bold; margin-bottom: 8px; display: block; font-size: 0.95rem; }
+        .options { display: flex; gap: 15px; }
+        label { cursor: pointer; display: flex; align-items: center; padding: 5px 12px; border-radius: 15px; border: 1px solid #ddd; background: #fff; font-size: 0.9rem; }
+        input[type="checkbox"] { margin-right: 6px; }
+        .btn-container { text-align: center; margin-top: 40px; position: sticky; bottom: 20px; }
+        button { background: #ff4081; color: #fff; border: none; padding: 15px 50px; border-radius: 30px; font-size: 1.1rem; cursor: pointer; font-weight: bold; box-shadow: 0 4px 10px rgba(255, 64, 129, 0.3); }
+        button:hover { background: #f50057; }
+        
+        /* 診断結果（回答一覧）のスタイル */
+        #result { margin-top: 30px; display: none; padding: 20px; border: 2px solid #ff4081; border-radius: 10px; background: #fff; }
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .result-table th, .result-table td { border: 1px solid #eee; padding: 10px; text-align: left; font-size: 0.9rem; }
+        .result-table th { background-color: #ff4081; color: white; }
+        .selected-val { color: #ff4081; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>100の二択質問：回答一覧作成</h1>
+    
+    <div id="questionsContainer"></div>
+
+    <div class="btn-container">
+        <button type="button" onclick="showSummary()">回答一覧を作成する</button>
+    </div>
+
+    <div id="result">
+        <h2 style="text-align: center; color: #ff4081;">あなたの回答一覧</h2>
+        <p style="font-size: 0.85rem; text-align: center;">これを見せ合ってトークを盛り上げましょう！</p>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>質問内容</th>
+                    <th>あなたの選択</th>
+                </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        ["得意なのは？", "水泳", "陸上"], ["仲良くなりやすいのは？", "年上", "年下"], ["将来住みたいのは？", "マンション", "一軒家"], ["後輩と食事に行くと？", "おごる", "割り勘"], ["飲み会はどっち派？", "大人数", "少人数"],
+        ["記念日に行きたいのは？", "行きつけのお店", "新しいお店"], ["デートにぴったりの天気は？", "曇り", "晴れ"], ["盛り上がる話は？", "恋話", "怪談話"], ["好きな音楽は？", "洋楽", "邦楽"], ["恋人にするなら？", "年上", "年下"],
+        ["優先するなら？", "食欲", "睡眠欲"], ["高級品を買うなら？", "中古品", "新品"], ["災害時に守るのは？", "家族", "自分"], ["センスを身につけるなら？", "笑い", "ファッション"], ["好きな帽子は？", "キャップ", "ニット帽"],
+        ["向いているのは？", "表に出る", "裏方に徹する"], ["生まれ変わるなら？", "男性", "女性"], ["デートに行くなら？", "映画", "水族館"], ["どっちがマシ？", "クーラーなしの夏", "暖房なしの冬"], ["夏に行きたいのは？", "海", "プール"],
+        ["行けるなら？", "過去", "未来"], ["欲しいのは？", "どこでもドア", "タケコプター"], ["なれるなら？", "嫌われ者の金持ち", "愛される貧乏人"], ["付き合うなら？", "美人だけど浮気性", "モテないけど一途"], ["グッとくるのは？", "君が一番", "君が特別"],
+        ["行くなら？", "ディズニーランド", "ディズニーシー"], ["アクティブデートなら？", "海", "山"], ["好きな漫画は？", "少女漫画", "少年漫画"], ["どっちの曜日が好き？", "土曜日", "日曜日"], ["尊敬しているのは？", "お父さん", "お母さん"],
+        ["好みはどっち？", "料理上手", "片付け上手"], ["好きなのは？", "犬", "猫"], ["聞きたくないのは？", "自分の死に方", "自分の命日"], ["気になるのは？", "運動音痴", "方向音痴"], ["徹夜で聞くなら？", "愚痴", "説教"],
+        ["生きるなら？", "1人で生き残る世界", "全ての人が消える世界"], ["活用しているのは？", "X (Twitter)", "Instagram"], ["LINEで使うのは？", "スタンプ", "絵文字"], ["恋愛に欠かせないのは？", "お金", "愛情"], ["選ぶとしたら？", "確実な1000万円", "2分の1で1億円"],
+        ["恋人にSNSを？", "教える", "教えない"], ["得意なのは？", "ツッコミ", "ボケ"], ["なれるなら？", "スポーツ選手", "俳優"], ["送りたい人生は？", "充実した短い人生", "平凡な長生き"], ["優先するのは？", "仕事", "恋愛"],
+        ["手に入れたいのは？", "自由", "幸せ"], ["思われたいのは？", "真面目な人", "変わった人"], ["褒められたいのは？", "すごい", "頑張ったね"], ["金銭感覚の違いは？", "許せる", "許せない"], ["生まれ変わるなら？", "人間", "動物"],
+        ["髪型変えるなら？", "アフロ", "坊主"], ["月20万もらえるなら？", "働き続ける", "働かない"], ["助けるなら？", "自分の命", "大切な人の命"], ["人生で優先するのは？", "仕事", "恋愛"], ["食事に求めるのは？", "量", "質"],
+        ["好きなのは？", "カラフル", "モノトーン"], ["トラブル時に？", "相手に言える", "言えない"], ["デートに行くなら？", "計画派", "流れ派"], ["過ごしたいのは？", "クリスマス", "誕生日"], ["上司にするなら？", "性格○/仕事×", "性格×/仕事○"],
+        ["どっちが好き？", "きのこの山", "たけのこの里"], ["好きなのは？", "ディズニー", "ジブリ"], ["見えるなら？", "自分の寿命", "他人の寿命"], ["喧嘩中に思うのは？", "謝りたくない", "早く終わらせたい"], ["好きな麺は？", "そば", "うどん"],
+        ["知りたいのは？", "隠れた才能", "苦手なこと"], ["欠かせないのは？", "スマホ", "音楽"], ["なれるなら？", "話し上手", "聞き上手"], ["選ぶなら？", "夏の熱々おでん", "冬のかき氷"], ["ぶっちゃけ？", "S", "M"],
+        ["カバンは？", "大きい", "小さい"], ["フェチは？", "足", "お尻"], ["おかずは？", "ハンバーグ", "唐揚げ"], ["結婚したら？", "財布は別", "財布は一緒"], ["信じるのは？", "理性", "直感"],
+        ["好きなのは？", "匂い", "筋肉"], ["ファッションは？", "スカート", "パンツ"], ["水着なら？", "ビキニ", "ワンピース"], ["結婚相手に求めるのは？", "お金", "生活力"], ["旅行に行くなら？", "飛行機", "自動車"],
+        ["転職するなら？", "平日休み", "休日休み"], ["バンジーがあったら？", "挑戦する", "やめる"], ["得られるなら？", "社内高評価", "やりたい職種へ異動"], ["優先するのは？", "親友の結婚式", "推しの解散ライブ"], ["就職するなら？", "週1飲み会あり", "飲み会なし"],
+        ["部下にするなら？", "有能だが揉める人", "素直な初心者"], ["うれしいのは？", "給料10%増", "週休3日"], ["福利厚生なら？", "車送迎", "ランチ無料"], ["選ぶなら？", "同性だけの職場", "異性だけの職場"], ["転職するなら？", "暇すぎる仕事", "忙しすぎる仕事"],
+        ["未来を選ぶなら？", "全人類滅亡", "自分らだけ生存"], ["一年中なるなら？", "夏", "冬"], ["見えるなら？", "幽霊", "宇宙人"], ["最後の晩餐は？", "いつもの食事", "高級店"], ["欲しいのは？", "名声", "ゆとり"],
+        ["一晩泊まるなら？", "お化け屋敷", "墓の真ん中"], ["片方叶うなら？", "結婚", "出世"], ["不老不死の薬？", "飲む", "飲まない"], ["年収2000万役員？", "なる", "ならない"], ["今食べるなら？", "肉", "魚"]
+    ];
+
+    const container = document.getElementById('questionsContainer');
+    questions.forEach((q, index) => {
+        const div = document.createElement('div');
+        div.className = 'question-block';
+        div.innerHTML = `
+            <span class="question-text">${index + 1}. ${q[0]}</span>
+            <div class="options">
+                <label><input type="checkbox" name="q${index}" value="${q[1]}" onclick="onlyOne(this)"> ${q[1]}</label>
+                <label><input type="checkbox" name="q${index}" value="${q[2]}" onclick="onlyOne(this)"> ${q[2]}</label>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+
+    function onlyOne(checkbox) {
+        const checkboxes = document.getElementsByName(checkbox.name);
+        checkboxes.forEach((item) => {
+            if (item !== checkbox) item.checked = false;
+        });
+    }
+
+    function showSummary() {
+        const resultBody = document.getElementById('resultBody');
+        resultBody.innerHTML = '';
+        let unanswered = 0;
+
+        questions.forEach((q, i) => {
+            const group = document.getElementsByName('q' + i);
+            let selected = "未回答";
+            if (group[0].checked) selected = group[0].value;
+            if (group[1].checked) selected = group[1].value;
+            
+            if (selected === "未回答") unanswered++;
+
+            const row = `<tr>
+                <td>${i + 1}</td>
+                <td>${q[0]}</td>
+                <td class="${selected !== '未回答' ? 'selected-val' : ''}">${selected}</td>
+            </tr>`;
+            resultBody.insertAdjacentHTML('beforeend', row);
+        });
+
+        const resultDiv = document.getElementById('result');
+        resultDiv.style.display = 'block';
+        if (unanswered > 0) {
+            alert(unanswered + "問、まだ答えてないよ！");
+        }
+        window.scrollTo(0, resultDiv.offsetTop);
+    }
+</script>
+
+</body>
+</html>
